@@ -5,8 +5,16 @@ import PublishDate from "./PublishDate.astro";
 import Tag from "../general/Tag.astro";
 // default image if no image added
 import defaultImage from "../../assets/logo.png";
+import { fitWidths, coverWidth } from "../../utils/images.js";
 
 const isOdd = num % 2;
+
+// Thumbnail is shown 200px tall (object-cover): full column width on phones,
+// a fixed 200px column from the md breakpoint up.
+const thumb = postData?.data?.image ? postData.data.image : defaultImage;
+const needed = coverWidth(thumb, 200);
+const thumbWidths = fitWidths(thumb, [240, 360, 480, 600, 700, 800, 1000, 1200]);
+const thumbSizes = `(min-width: 768px) ${Math.max(200, needed)}px, max(calc(100vw - 56px), ${needed}px)`;
 ---
 <article
     class="
@@ -23,7 +31,7 @@ const isOdd = num % 2;
     <div class="grid grid-cols-1 lg:grid-cols-[200px_auto] md:grid-cols-[200px_auto] gap-10 items-center">
         <div class="post_image">
             <a href={ '/blog/' + postData.id }>
-                <Image src={postData?.data?.image ? postData.data.image : defaultImage} width="750" alt={ postData.title + "Thumbnail"} class:list={[ 'rounded-[15px] image-shine object-cover h-[200px]', { "rotate-2": isOdd, "-rotate-2": !isOdd } ]}  />
+                <Image src={thumb} width={thumbWidths[thumbWidths.length - 1]} widths={thumbWidths} sizes={thumbSizes} quality={72} alt={ postData.data.title } class:list={[ 'rounded-[15px] image-shine object-cover h-[200px]', { "rotate-2": isOdd, "-rotate-2": !isOdd } ]}  />
             </a>
         </div>
         <div class="post_intro">

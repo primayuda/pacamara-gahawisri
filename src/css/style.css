@@ -90,6 +90,14 @@
     -webkit-mask-position: 0 0;
 }
 
+.no-scrollbar {
+    scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
 html {
     scrollbar-color: theme('colors.pacamara-secondary') transparent;
     scrollbar-width: auto;

@@ -3,6 +3,14 @@ import mdx from "@astrojs/mdx";
 
 // https://astro.build/config
 export default defineConfig({
+  // Canonical domain (the bare domain redirects here). Needed for absolute og:image / og:url.
+  site: "https://www.gahawisrikomodo.com",
   integrations: [mdx()],
-  // site: "https://pacamara-astro-6y7xr.kinsta.page"
+  image: {
+    // Makes images inside Markdown/MDX posts responsive (srcset + sizes) automatically.
+    // Components set their own, more exact, `widths` and `sizes`.
+    layout: "constrained",
+    // Finer steps at the small end so phones don't get a much larger file than they need.
+    breakpoints: [320, 480, 640, 750, 828, 1080, 1280, 1668, 2048],
+  },
 });

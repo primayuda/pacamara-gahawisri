@@ -4,6 +4,7 @@ import { Image } from 'astro:assets'
 import Base from "../layouts/Base.astro";
 
 import { getCollection, render } from "astro:content";
+import { fitWidths } from "../utils/images.js";
 
 export async function getStaticPaths() {
   const pageEntries = await getCollection("page");
@@ -17,6 +18,10 @@ const { entry } = Astro.props;
 entry.data.type = "blog";
 
 const { Content } = await render(entry);
+
+// Banner keeps its own proportions, at most 896px (max-w-4xl) wide.
+const banner = entry.data.image;
+const bannerWidths = banner ? fitWidths(banner, [480, 768, 896, 1100, 1792]) : [];
 ---
 
 <Base postData={entry}>
@@ -27,7 +32,7 @@ const { Content } = await render(entry);
         <h1 class="transition-all duration-300 dark:text-white">{entry.data.title}</h1>
     </div>
     {entry.data.image && 
-        <Image src={entry.data.image} width="1200" height="250" alt="" loading="eager" decoding="sync" class="block relative mx-auto mt-10 object-cover h-72 md:h-[350px] image-shine rounded-[15px]" loading="eager" />
+        <Image src={entry.data.image} width={bannerWidths[bannerWidths.length - 1]} widths={bannerWidths} sizes="(min-width: 952px) 896px, calc(100vw - 56px)" alt="" loading="eager" decoding="sync" class="block relative mx-auto mt-10 w-full max-w-4xl h-auto image-shine rounded-[15px]" />
     }
         <div class="
             lg:px-0 pt-10 mb-5 mx-auto

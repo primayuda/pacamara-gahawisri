@@ -1,13 +1,30 @@
 ---
+import { getImage } from 'astro:assets';
 import config from '../../config.mjs';
 
 const { postData } = Astro.props;
 
 const title = ( postData?.data?.title ? postData.data.title : config.title ) + config.titleSuffix;
 const description = postData?.data?.description ? postData.data.description : config.description;
-const permalink = new URL(Astro.url.pathname, Astro.url);
-const image = postData?.data?.image ? postData.data.image.src : config.defaultOgImage;
+const permalink = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
 const type = postData?.data?.type ? postData.data.type : "website";
+
+// Social preview image: one optimized 1200px-wide JPEG (widely supported by
+// Facebook/WhatsApp/Twitter), as an absolute URL on the real domain.
+let image;
+if (postData?.data?.image) {
+    const source = postData.data.image;
+    const og = await getImage({
+        src: source,
+        width: Math.min(1200, source.width),
+        format: 'jpeg',
+        quality: 80,
+        layout: 'none',
+    });
+    image = new URL(og.src, Astro.site ?? Astro.url);
+} else if (config.defaultOgImage) {
+    image = new URL(config.defaultOgImage.replace(/^\.\//, '/'), Astro.site ?? Astro.url);
+}
 
 ---
 
@@ -20,7 +37,7 @@ const type = postData?.data?.type ? postData.data.type : "website";
 <meta property="og:title" content={title} />
 {permalink && <meta property="og:url" content={permalink} />}
 {description && <meta property="og:description" content={description} />}
-{image && <meta property="og:image" content={new URL(image, Astro.url)} />}
+{image && <meta property="og:image" content={image} />}
 
 <!-- Twitter -->
 <meta property="twitter:card" content="summary_large_image" />

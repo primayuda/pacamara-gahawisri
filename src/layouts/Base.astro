@@ -25,6 +25,14 @@ const { postData } = Astro.props;
         setDarkMode();
         // Runs on view transitions navigation
         document.addEventListener('astro:after-swap', setDarkMode);
+
+        // Instagram embeds: the router skips scripts it already ran, so after a
+        // client-side navigation embed.js doesn't re-run. Ask it to render the new embeds.
+        document.addEventListener('astro:page-load', () => {
+            if (window.instgrm && document.querySelector('blockquote.instagram-media')) {
+                window.instgrm.Embeds.process();
+            }
+        });
     </script>
     
     <meta charset="UTF-8">

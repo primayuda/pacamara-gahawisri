@@ -8,6 +8,7 @@ import PublishDate from "../../components/blog/PublishDate.astro";
 import Tag from "../../components/general/Tag.astro";
 
 import { getCollection, getEntry, render } from "astro:content";
+import { fitWidths, coverWidth } from "../../utils/images.js";
 
 export async function getStaticPaths() {
   const blogEntries = await getCollection("blog");
@@ -21,6 +22,13 @@ const { entry } = Astro.props;
 entry.data.type = "blog";
 
 const { Content } = await render(entry);
+
+// Banner is shown 288px (phone) / 350px (md+) tall with object-cover, max 1200px wide.
+const banner = entry.data.image;
+const bannerWidths = banner ? fitWidths(banner, [480, 768, 1024, 1200, 1600]) : [];
+const bannerSizes = banner
+  ? `(min-width: 768px) max(min(1200px, calc(100vw - 56px)), ${coverWidth(banner, 350)}px), max(calc(100vw - 56px), ${coverWidth(banner, 288)}px)`
+  : undefined;
 const author = await getEntry(entry.data.author);
 
 ---
@@ -37,7 +45,7 @@ const author = await getEntry(entry.data.author);
         </p>
     </div>
     {entry.data.image && 
-      <Image src={entry.data.image} width="1200" height="250" alt="" loading="eager" decoding="sync" class="block relative mx-auto mt-10 object-cover h-72 md:h-[350px] image-shine rounded-[15px]" loading="eager" />
+      <Image src={entry.data.image} width={bannerWidths[bannerWidths.length - 1]} widths={bannerWidths} sizes={bannerSizes} quality={75} alt="" loading="eager" decoding="sync" class="block relative mx-auto mt-10 w-full max-w-[1200px] object-cover h-72 md:h-[350px] image-shine rounded-[15px]" />
     }
     <div class="
         lg:px-0 pt-10 mb-5 mx-auto

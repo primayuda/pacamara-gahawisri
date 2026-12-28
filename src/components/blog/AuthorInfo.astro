@@ -1,9 +1,14 @@
 ---
 import { Image } from 'astro:assets'
+import { fitWidths } from '../../utils/images.js'
 const { authorData } = Astro.props;
+
+// Shown 150px wide on phones, 220px from the lg breakpoint up.
+const photo = authorData.data.photo;
+const photoWidths = photo ? fitWidths(photo, [150, 220, 300, 440]) : [];
 ---
 <section class="mx-auto max-w-screen-lg px-7 lg:px-0 py-10 mb-5 flex flex-col lg:flex-row flex-nowrap gap-10 items-center">
-    {authorData.data.photo && <Image src={authorData.data.photo} width="200" class="relative w-[150px] lg:w-[220px] rounded-full" alt="Author's photo" /> }
+    {authorData.data.photo && <Image src={authorData.data.photo} width={photoWidths[photoWidths.length - 1]} widths={photoWidths} sizes="(min-width: 1024px) 220px, 150px" class="relative w-[150px] lg:w-[220px] rounded-full" alt="Author's photo" /> }
 
     <div class="
             prose lg:prose-xl max-w-none 
