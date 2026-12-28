@@ -25,6 +25,8 @@ const { Content } = await render(entry);
 
 // Banner is shown 288px (phone) / 350px (md+) tall with object-cover, max 1200px wide.
 const banner = entry.data.image;
+// Tiny images (e.g. the 233px logo used by older posts) are shown at natural size instead of being stretched and cropped.
+const smallBanner = !!banner && banner.width < 500;
 const bannerWidths = banner ? fitWidths(banner, [480, 768, 1024, 1200, 1600]) : [];
 const bannerSizes = banner
   ? `(min-width: 768px) max(min(1200px, calc(100vw - 56px)), ${coverWidth(banner, 350)}px), max(calc(100vw - 56px), ${coverWidth(banner, 288)}px)`
@@ -44,8 +46,11 @@ const author = await getEntry(entry.data.author);
             <PublishDate date={entry.data.pubDate} />
         </p>
     </div>
-    {entry.data.image && 
-      <Image src={entry.data.image} width={bannerWidths[bannerWidths.length - 1]} widths={bannerWidths} sizes={bannerSizes} quality={75} alt="" loading="eager" decoding="sync" class="block relative mx-auto mt-10 w-full max-w-[1200px] object-cover h-72 md:h-[350px] image-shine rounded-[15px]" />
+    {smallBanner &&
+      <Image src={entry.data.image} width={entry.data.image.width} height={entry.data.image.height} layout="none" alt="" loading="eager" decoding="sync" class="block mx-auto mt-10 h-auto w-[180px] md:w-[233px]" />
+    }
+    {entry.data.image && !smallBanner &&
+      <Image src={entry.data.image} width={bannerWidths[bannerWidths.length - 1]} widths={bannerWidths} sizes={bannerSizes} quality={75} alt="" loading="eager" decoding="sync" style={entry.data.imagePosition ? `object-position: ${entry.data.imagePosition}` : undefined} class="block relative mx-auto mt-10 w-full max-w-[1200px] object-cover h-72 md:h-[350px] image-shine rounded-[15px]" />
     }
     <div class="
         lg:px-0 pt-10 mb-5 mx-auto

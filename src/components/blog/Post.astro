@@ -31,7 +31,7 @@ const thumbSizes = `(min-width: 768px) ${Math.max(200, needed)}px, max(calc(100v
     <div class="grid grid-cols-1 lg:grid-cols-[200px_auto] md:grid-cols-[200px_auto] gap-10 items-center">
         <div class="post_image">
             <a href={ '/blog/' + postData.id }>
-                <Image src={thumb} width={thumbWidths[thumbWidths.length - 1]} widths={thumbWidths} sizes={thumbSizes} quality={72} alt={ postData.data.title } class:list={[ 'rounded-[15px] image-shine object-cover h-[200px]', { "rotate-2": isOdd, "-rotate-2": !isOdd } ]}  />
+                <Image src={thumb} width={thumbWidths[thumbWidths.length - 1]} widths={thumbWidths} sizes={thumbSizes} quality={72} alt={ postData.data.title } style={postData.data.imagePosition ? `object-position: ${postData.data.imagePosition}` : undefined} class:list={[ 'rounded-[15px] image-shine object-cover h-[200px]', { "rotate-2": isOdd, "-rotate-2": !isOdd } ]}  />
             </a>
         </div>
         <div class="post_intro">

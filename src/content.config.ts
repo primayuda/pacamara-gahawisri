@@ -9,6 +9,8 @@ const blogCollection = defineCollection({
         intro: z.string(),
         tag: z.string(),
         image: image().optional(),
+        // CSS object-position for the cropped banner/thumbnail, e.g. "50% 72%"
+        imagePosition: z.string().regex(/^[\d.%\s]+$/).optional(),
         author: reference('author'),
         pubDate: z.date(),
         type: z.string().optional(),
