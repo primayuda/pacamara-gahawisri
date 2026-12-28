@@ -1,18 +1,23 @@
-<button id="menu_toggle" class="block md:hidden text-white" type="button" aria-controls="navbar-main" aria-expanded="false" aria-label="Toggle navigation">
-    <svg class="w-8 h-auto fill-pacamara-dark stroke-pacamara-dark transition-all duration-300 hover:fill-pacamara-accent hover:stroke-pacamara-accent dark:fill-pacamara-accent dark:stroke-pacamara-accent dark:hover:fill-pacamara-secondary dark:hover:stroke-pacamara-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+<button id="menu_toggle" class="block md:hidden text-white" type="button" aria-controls="navigation_wrapper" aria-expanded="false" aria-label="Buka menu navigasi">
+    <svg class="w-8 h-auto fill-pacamara-dark stroke-pacamara-dark transition-all duration-300 hover:fill-pacamara-accent-ink hover:stroke-pacamara-accent-ink dark:fill-pacamara-accent dark:stroke-pacamara-accent dark:hover:fill-pacamara-secondary dark:hover:stroke-pacamara-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
 </button>
 
 <script>
-    const menuToggle = () => {
-        const button = document.querySelector("#menu_toggle");
-        const nav = document.querySelector("#navigation_wrapper");
-        button.addEventListener('click', function(){
-            nav.classList.toggle('hidden');
-            document.documentElement.classList.toggle('overflow-hidden');
-        });
-    }
+    const button = document.querySelector<HTMLButtonElement>('#menu_toggle');
+    const nav = document.querySelector<HTMLElement>('#navigation_wrapper');
 
-    menuToggle();
-    // Runs on view transitions navigation
-    document.addEventListener('astro:after-swap', menuToggle);
+    button?.addEventListener('click', () => {
+        if (!nav) return;
+        const open = nav.classList.toggle('hidden') === false;
+        document.documentElement.classList.toggle('overflow-hidden', open);
+        button.setAttribute('aria-expanded', String(open));
+        button.setAttribute('aria-label', open ? 'Tutup menu navigasi' : 'Buka menu navigasi');
+    });
+
+    // Close with Escape, returning focus to the button.
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !nav || nav.classList.contains('hidden')) return;
+        button?.click();
+        button?.focus();
+    });
 </script>

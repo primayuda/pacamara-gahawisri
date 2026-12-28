@@ -15,7 +15,7 @@ const Icon = icons[socialType];
 ---
 {socialUrl && Icon &&
 <li>
-    <a href={socialUrl} target="_blank" rel="noopener noreferrer" aria-label={socialType + "link"}>
+    <a href={socialUrl} target="_blank" rel="noopener noreferrer" aria-label={socialType.charAt(0).toUpperCase() + socialType.slice(1)}>
         <Icon />
     </a>
 </li>

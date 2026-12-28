@@ -1,8 +1,16 @@
 ---
 const { tag } = Astro.props;
+
+// Display labels (the posts keep their short English keys in frontmatter).
+const labels: Record<string, string> = {
+    organization: 'organisasi',
+    training: 'pelatihan',
+    history: 'sejarah',
+};
+const label = labels[tag] ?? tag;
 ---
 {tag &&
-<span class="group text-[16px] bg-transparent border-pacamara-secondary border-[1px] leading-none rounded-full flex flex-row content-center items-center h-[34px] px-3 text-pacamara-secondary">
-    <span>{tag}</span>
+<span class="group text-[16px] bg-transparent border-pacamara-secondary-ink dark:border-pacamara-secondary border-[1px] leading-none rounded-full flex flex-row content-center items-center h-[34px] px-3 text-pacamara-secondary-ink dark:text-pacamara-secondary">
+    <span>{label}</span>
 </span>
 }

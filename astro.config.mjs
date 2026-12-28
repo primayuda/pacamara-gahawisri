@@ -6,6 +6,10 @@ export default defineConfig({
   // Canonical domain (the bare domain redirects here). Needed for absolute og:image / og:url.
   site: "https://www.gahawisrikomodo.com",
   integrations: [mdx()],
+  build: {
+    // One small stylesheet: inline it so it no longer blocks first paint.
+    inlineStylesheets: "always",
+  },
   image: {
     // Makes images inside Markdown/MDX posts responsive (srcset + sizes) automatically.
     // Components set their own, more exact, `widths` and `sizes`.

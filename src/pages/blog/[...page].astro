@@ -20,14 +20,15 @@ const { page } = Astro.props;
 ---
 <Base>
     <section class="container mx-auto max-w-screen-lg px-7 py-10">
+        <h1 class="sr-only">Blog Gahawisri</h1>
         {
             page.data.map((post, index) => {
-                return <Post postData={post} num={index} />;
+                return <Post postData={post} num={index} priority={index === 0} />;
             })
         }
         <div class="flex flex-row justify-center gap-7">
-            {page.url.prev ? <a href={page.url.prev} class="text-[16px] bg-transparent border-pacamara-secondary border-[1px] leading-none rounded-full py-3 px-5 text-pacamara-secondary hover:bg-pacamara-accent hover:border-pacamara-accent hover:text-pacamara-white transition-all duration-300">Previous</a> : null}
-            {page.url.next ? <a href={page.url.next} class="text-[16px] bg-transparent border-pacamara-secondary border-[1px] leading-none rounded-full py-3 px-5 text-pacamara-secondary hover:bg-pacamara-accent hover:border-pacamara-accent hover:text-pacamara-white transition-all duration-300">Next</a> : null}
+            {page.url.prev ? <a href={page.url.prev} class="text-[16px] bg-transparent border-pacamara-secondary-ink dark:border-pacamara-secondary border-[1px] leading-none rounded-full py-3 px-5 text-pacamara-secondary-ink dark:text-pacamara-secondary hover:bg-pacamara-accent-ink hover:border-pacamara-accent-ink hover:text-pacamara-white dark:hover:bg-pacamara-accent dark:hover:border-pacamara-accent dark:hover:text-pacamara-dark transition-all duration-300">Sebelumnya</a> : null}
+            {page.url.next ? <a href={page.url.next} class="text-[16px] bg-transparent border-pacamara-secondary-ink dark:border-pacamara-secondary border-[1px] leading-none rounded-full py-3 px-5 text-pacamara-secondary-ink dark:text-pacamara-secondary hover:bg-pacamara-accent-ink hover:border-pacamara-accent-ink hover:text-pacamara-white dark:hover:bg-pacamara-accent dark:hover:border-pacamara-accent dark:hover:text-pacamara-dark transition-all duration-300">Berikutnya</a> : null}
         </div>
         
     </section>

@@ -1,10 +1,12 @@
-<button id="mode_switcher" class="group" title="Switch mode">
+<button id="mode_switcher" type="button" class="group" aria-label="Mode gelap" aria-pressed="false" title="Ganti mode terang/gelap">
   <svg
     height="512"
     viewBox="0 0 24 24"
     width="512"
     xmlns="http://www.w3.org/2000/svg"
-    class="w-8 h-auto fill-pacamara-secondary transition-all duration-300 hover:fill-pacamara-accent dark:fill-white dark:hover:fill-pacamara-accent"
+    aria-hidden="true"
+    focusable="false"
+    class="w-8 h-auto fill-pacamara-secondary-ink transition-all duration-300 hover:fill-pacamara-accent-ink dark:fill-white dark:hover:fill-pacamara-accent"
   >
     <path
       d="m12 18a6 6 0 1 1 6-6 6 6 0 0 1 -6 6zm0-10a4 4 0 1 0 4 4 4 4 0 0 0 -4-4z"
@@ -24,20 +26,51 @@
 </button>
 
 <script>
-  const setDarkModeButton = () => {
-    const button = document.querySelector("#mode_switcher");
-    button.addEventListener('click', function(){
-      document.documentElement.classList.toggle('dark');
+  // Three states: system (nothing stored, <html> has no class), or an explicit
+  // "light" / "dark" override stored in localStorage and mirrored as a class on <html>.
+  const STORAGE_KEY = 'color-scheme';
+  const root = document.documentElement;
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+  const button = document.querySelector<HTMLButtonElement>('#mode_switcher');
+  const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
 
-      if ( document.documentElement.classList.contains('dark') ) {
-        localStorage.darkMode = 'true'
-      } else {
-        localStorage.darkMode = 'false'
-      }
-    });
-  }
+  const systemScheme = () => (systemDark.matches ? 'dark' : 'light');
+  const isDark = () =>
+    root.classList.contains('dark') || (!root.classList.contains('light') && systemDark.matches);
 
-  setDarkModeButton();
-  // Runs on view transitions navigation
-  document.addEventListener('astro:after-swap', setDarkModeButton);
+  const syncButton = () => button?.setAttribute('aria-pressed', String(isDark()));
+
+  const apply = (scheme: 'light' | 'dark' | null) => {
+    root.classList.remove('light', 'dark');
+    if (scheme) root.classList.add(scheme);
+    if (meta) meta.content = scheme ?? 'light dark';
+    syncButton();
+  };
+
+  const store = (scheme: 'light' | 'dark' | null) => {
+    try {
+      if (scheme) localStorage.setItem(STORAGE_KEY, scheme);
+      else localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Storage blocked: the choice still applies for this page view.
+    }
+  };
+
+  button?.addEventListener('click', () => {
+    // Pick the opposite of what the user currently sees.
+    const target = isDark() ? 'light' : 'dark';
+    // Going back to the system's own scheme clears the override instead of pinning it.
+    const override = target === systemScheme() ? null : target;
+    store(override);
+    apply(override);
+  });
+
+  // Keep the button state right when the OS theme changes, and sync other tabs.
+  systemDark.addEventListener('change', syncButton);
+  window.addEventListener('storage', (event) => {
+    if (event.key !== STORAGE_KEY) return;
+    apply(event.newValue === 'light' || event.newValue === 'dark' ? event.newValue : null);
+  });
+
+  syncButton();
 </script>

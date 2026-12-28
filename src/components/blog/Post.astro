@@ -1,5 +1,5 @@
 ---
-const { postData, num } = Astro.props;
+const { postData, num, priority = false, eager = false } = Astro.props;
 import { Image } from 'astro:assets'
 import PublishDate from "./PublishDate.astro";
 import Tag from "../general/Tag.astro";
@@ -20,7 +20,7 @@ const thumbSizes = `(min-width: 768px) ${Math.max(200, needed)}px, max(calc(100v
     class="
         group
         lg:mb-[50px] mb-10 last:mb-0 prose lg:prose-xl max-w-none 
-        prose-headings:font-bold prose-headings:text-pacamara-accent 
+        prose-headings:font-bold prose-headings:text-pacamara-accent-ink dark:prose-headings:text-pacamara-accent 
         prose-p:text-pacamara-primary/70 lg:prose-p:text-[18px] prose-p:transition-all prose-p:duration-300 
         prose-a:font-semibold prose-a:text-pacamara-dark prose-a:hover:text-pacamara-pink prose-a:no-underline prose-a:transition-all prose-a:duration-300
         prose-strong:font-normal 
@@ -30,13 +30,13 @@ const thumbSizes = `(min-width: 768px) ${Math.max(200, needed)}px, max(calc(100v
     ">
     <div class="grid grid-cols-1 lg:grid-cols-[200px_auto] md:grid-cols-[200px_auto] gap-10 items-center">
         <div class="post_image">
-            <a href={ '/blog/' + postData.id }>
-                <Image src={thumb} width={thumbWidths[thumbWidths.length - 1]} widths={thumbWidths} sizes={thumbSizes} quality={72} alt={ postData.data.title } style={postData.data.imagePosition ? `object-position: ${postData.data.imagePosition}` : undefined} class:list={[ 'rounded-[15px] image-shine object-cover h-[200px]', { "rotate-2": isOdd, "-rotate-2": !isOdd } ]}  />
+            <a href={ '/blog/' + postData.id } tabindex="-1" aria-hidden="true">
+                <Image src={thumb} width={thumbWidths[thumbWidths.length - 1]} widths={thumbWidths} sizes={thumbSizes} quality={68} alt="" loading={priority || eager ? 'eager' : 'lazy'} decoding={priority ? 'sync' : 'async'} fetchpriority={priority ? 'high' : undefined} style={postData.data.imagePosition ? `object-position: ${postData.data.imagePosition}` : undefined} class:list={[ 'rounded-[15px] image-shine object-cover h-[200px]', { "rotate-2": isOdd, "-rotate-2": !isOdd } ]}  />
             </a>
         </div>
         <div class="post_intro">
             <h2>
-                <a href={ '/blog/' + postData.id } class="text-pacamara-dark hover:text-pacamara-accent">
+                <a href={ '/blog/' + postData.id } class="text-pacamara-dark hover:text-pacamara-accent-ink dark:hover:text-pacamara-accent">
                     { postData.data.title }
                 </a>
             </h2>

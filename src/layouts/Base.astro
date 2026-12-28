@@ -1,5 +1,4 @@
 ---
-import { ClientRouter } from 'astro:transitions';
 import SeoHead from "../components/general/SeoHead.astro"
 import Header from "../components/general/Header.astro"
 import Footer from "../components/general/Footer.astro"
@@ -8,51 +7,47 @@ import '../css/style.css';
 const { postData } = Astro.props;
 ---
 <!doctype html>
-<html lang="en">
+<html lang="id">
 
 <head>
-    <script is:inline>
-        const setDarkMode = () => {
-            if (localStorage.darkMode === 'true' || (!('darkMode' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                document.documentElement.classList.add('dark')
-                localStorage.darkMode = 'true';
-            } else {
-                document.documentElement.classList.remove('dark')
-                localStorage.darkMode = 'false';
-            }
-        }
-
-        setDarkMode();
-        // Runs on view transitions navigation
-        document.addEventListener('astro:after-swap', setDarkMode);
-
-        // Instagram embeds: the router skips scripts it already ran, so after a
-        // client-side navigation embed.js doesn't re-run. Ask it to render the new embeds.
-        document.addEventListener('astro:page-load', () => {
-            if (window.instgrm && document.querySelector('blockquote.instagram-media')) {
-                window.instgrm.Embeds.process();
-            }
-        });
-    </script>
-    
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="view-transition" content="same-origin" />
-    <link rel="alternate" type="application/rss+xml" title="RSS Feed" href="./rss.xml" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.png" />
+    <meta name="color-scheme" content="light dark">
+    <script is:inline>
+        // Theme: follow the system by default; apply an explicit override (if any)
+        // before first paint. Kept tiny on purpose - the toggle logic lives in ModeSwitch.
+        (function () {
+            var scheme = null;
+            try {
+                scheme = localStorage.getItem('color-scheme');
+                // Older versions of the site pinned the theme here on every visit.
+                localStorage.removeItem('darkMode');
+            } catch (e) {}
+            if (scheme === 'light' || scheme === 'dark') {
+                document.documentElement.classList.add(scheme);
+                document.querySelector('meta[name="color-scheme"]').content = scheme;
+            }
+        })();
+    </script>
+    <link rel="alternate" type="application/rss+xml" title="Umpan RSS" href="/rss.xml" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
     <SeoHead postData={postData} />
     <link rel="preload" href="/fonts/inter-v12-latin_latin-ext-regular.woff2" as="font" crossorigin>
     <link rel="preload" href="/fonts/inter-v12-latin_latin-ext-700.woff2" as="font" crossorigin>
     <link rel="preload" href="/fonts/space-grotesk-v15-latin_latin-ext-regular.woff2" as="font" crossorigin>
     <link rel="preload" href="/fonts/space-grotesk-v15-latin_latin-ext-600.woff2" as="font" crossorigin>
     <link rel="preload" href="/fonts/space-grotesk-v15-latin_latin-ext-700.woff2" as="font" crossorigin>
-    <ClientRouter />
-
+    <!-- Keeps the native page transition from animating to a half-parsed page. -->
+    <link rel="expect" href="#main-content" blocking="render" />
 </head>
 
 <body class="font-pacamara-inter transition-all duration-300 bg-white dark:bg-pacamara-dark">
+    <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
     <Header />
-    <slot />
+    <main id="main-content">
+        <slot />
+    </main>
 
     <Footer />
 </body>

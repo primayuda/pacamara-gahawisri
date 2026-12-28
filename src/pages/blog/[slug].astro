@@ -47,19 +47,19 @@ const author = await getEntry(entry.data.author);
         </p>
     </div>
     {smallBanner &&
-      <Image src={entry.data.image} width={entry.data.image.width} height={entry.data.image.height} layout="none" alt="" loading="eager" decoding="sync" class="block mx-auto mt-10 h-auto w-[180px] md:w-[233px]" />
+      <Image src={entry.data.image} width={entry.data.image.width} height={entry.data.image.height} layout="none" alt="" loading="eager" decoding="sync" fetchpriority="high" class="block mx-auto mt-10 h-auto w-[180px] md:w-[233px]" />
     }
     {entry.data.image && !smallBanner &&
-      <Image src={entry.data.image} width={bannerWidths[bannerWidths.length - 1]} widths={bannerWidths} sizes={bannerSizes} quality={75} alt="" loading="eager" decoding="sync" style={entry.data.imagePosition ? `object-position: ${entry.data.imagePosition}` : undefined} class="block relative mx-auto mt-10 w-full max-w-[1200px] object-cover h-72 md:h-[350px] image-shine rounded-[15px]" />
+      <Image src={entry.data.image} width={bannerWidths[bannerWidths.length - 1]} widths={bannerWidths} sizes={bannerSizes} quality={75} alt="" loading="eager" decoding="sync" fetchpriority="high" style={entry.data.imagePosition ? `object-position: ${entry.data.imagePosition}` : undefined} class="block relative mx-auto mt-10 w-full max-w-[1200px] object-cover h-72 md:h-[350px] image-shine rounded-[15px]" />
     }
     <div class="
         lg:px-0 pt-10 mb-5 mx-auto
         prose lg:prose-xl
-        prose-headings:transition-all prose-headings:duration-300 prose-headings:font-pacamara-space prose-headings:font-bold prose-headings:text-pacamara-accent prose-headings:mb-0 prose-headings:pb-3 prose-headings:mt-6
+        prose-headings:transition-all prose-headings:duration-300 prose-headings:font-pacamara-space prose-headings:font-bold prose-headings:text-pacamara-accent-ink prose-headings:mb-0 prose-headings:pb-3 prose-headings:mt-6
         prose-p:transition-all prose-p:duration-300 prose-p:text-pacamara-primary/80 
         prose-li:transition-all prose-li:duration-300 prose-li:text-pacamara-primary/80
         prose-td:transition-all prose-td:duration-300 prose-td:text-pacamara-primary/80
-        prose-a:underline prose-a:font-semibold prose-a:transition-all prose-a:duration-300 prose-a:text-pacamara-accent hover:prose-a:text-pacamara-dark
+        prose-a:underline prose-a:font-semibold prose-a:transition-all prose-a:duration-300 prose-a:text-pacamara-accent-ink hover:prose-a:text-pacamara-dark
         prose-strong:transition-all prose-strong:duration-300 prose-strong:font-bold
         prose-hr:transition-all prose-hr:duration-300 prose-hr:border-pacamara-secondary/40
         prose-img:rounded-lg prose-img:mx-auto 
@@ -73,7 +73,19 @@ const author = await getEntry(entry.data.author);
 <AuthorInfo authorData={author} />
 
 <div class="pt-10 mb-7 bg-gradient-to-b from-pacamara-dark/[0.05] to-pacamara-dark[0 dark:bg-gradient-to-b dark:from-bg-black/50 to-bg-black/0">
-  <h2 class="container mx-auto max-w-screen-lg px-7 text-xl text-pacamara-secondary font-bold mb-7">See other articles:</h2>
+  <h2 class="container mx-auto max-w-screen-lg px-7 text-xl text-pacamara-secondary-ink dark:text-pacamara-secondary font-bold mb-7">Artikel lainnya:</h2>
   <LatestPosts postLimit=2 skipPost={entry.data.title} />
 </div>
 </Base>
+
+<script>
+  // Instagram's embed iframe ships without a title; add one for screen readers.
+  if (document.querySelector('blockquote.instagram-media')) {
+    const label = () =>
+      document
+        .querySelectorAll('iframe.instagram-media:not([title])')
+        .forEach((frame) => frame.setAttribute('title', 'Postingan Instagram Gahawisri'));
+    new MutationObserver(label).observe(document.body, { childList: true, subtree: true });
+    label();
+  }
+</script>
