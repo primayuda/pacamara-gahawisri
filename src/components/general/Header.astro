@@ -1,4 +1,5 @@
 ---
+import Search from "./Search.astro";
 import ModeSwitch from "./ModeSwitch.astro";
 import HamburgerButton from "./HamburgerButton.astro";
 import Navigation from "./Navigation.astro"
@@ -15,7 +16,8 @@ import Navigation from "./Navigation.astro"
         <Navigation />
     </div>
     
-    <div class="relative flex flex-initial flex-row items-center gap-5">
+    <div class="flex flex-initial flex-row items-center gap-5">
+        <Search />
         <ModeSwitch />
         <HamburgerButton />
     </div>

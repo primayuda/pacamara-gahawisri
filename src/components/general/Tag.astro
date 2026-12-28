@@ -1,13 +1,8 @@
 ---
-const { tag } = Astro.props;
+import { tagLabel } from '../../utils/tags.js';
 
-// Display labels (the posts keep their short English keys in frontmatter).
-const labels: Record<string, string> = {
-    organization: 'organisasi',
-    training: 'pelatihan',
-    history: 'sejarah',
-};
-const label = labels[tag] ?? tag;
+const { tag } = Astro.props;
+const label = tagLabel(tag);
 ---
 {tag &&
 <span class="group text-[16px] bg-transparent border-pacamara-secondary-ink dark:border-pacamara-secondary border-[1px] leading-none rounded-full flex flex-row content-center items-center h-[34px] px-3 text-pacamara-secondary-ink dark:text-pacamara-secondary">

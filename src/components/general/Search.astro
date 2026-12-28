@@ -1,0 +1,353 @@
+---
+// Header search: a toggle button that opens a panel with a combobox. Suggestions
+// appear while typing and match parts of words ("pelat" finds "pelatihan").
+---
+<button id="search_toggle" type="button" class="group" aria-label="Cari" aria-expanded="false" aria-controls="search_panel" aria-keyshortcuts="Control+K Meta+K /" title="Cari (Ctrl+K)">
+    <svg class="w-8 h-auto fill-none stroke-pacamara-secondary-ink stroke-2 transition-all duration-300 group-hover:stroke-pacamara-accent-ink dark:stroke-white dark:group-hover:stroke-pacamara-accent" viewBox="0 0 24 24" aria-hidden="true" focusable="false" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="6.5"></circle>
+        <path d="m16 16 4.5 4.5"></path>
+    </svg>
+</button>
+
+<div id="search_panel" role="search" aria-label="Cari artikel" class="hidden absolute z-30 left-7 right-7 md:left-auto md:w-[32rem] top-[calc(100%-1.25rem)] rounded-2xl border border-pacamara-primary/15 bg-white p-3 shadow-2xl dark:border-white/15 dark:bg-pacamara-dark">
+    <label for="search_input" class="sr-only">Cari artikel</label>
+    <input
+        id="search_input"
+        type="text"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded="false"
+        aria-controls="search_results"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="search"
+        placeholder="Cari artikel, mis. pelatihan"
+        class="w-full rounded-xl border border-pacamara-primary/25 bg-transparent px-4 py-2.5 text-base text-pacamara-primary placeholder:text-pacamara-primary/60 dark:border-white/25 dark:text-white dark:placeholder:text-white/60"
+    />
+    <ul id="search_results" role="listbox" aria-label="Saran pencarian" class="hidden mt-2 list-none p-0 m-0 max-h-[60vh] overflow-y-auto"></ul>
+    <p id="search_message" class="hidden px-2 pt-3 pb-1 text-[15px] text-pacamara-primary/80 dark:text-white/70"></p>
+    <p id="search_status" class="sr-only" role="status" aria-live="polite"></p>
+</div>
+
+<script>
+    type Doc = { title: string; intro: string; tag: string; date: string; url: string; body: string };
+    type Entry = {
+        doc: Doc;
+        f: { title: string; intro: string; tag: string; body: string };
+        words: string[];
+    };
+    type Hit = { entry: Entry; score: number };
+
+    const MAX_RESULTS = 6;
+    const toggle = document.querySelector<HTMLButtonElement>('#search_toggle')!;
+    const panel = document.querySelector<HTMLElement>('#search_panel')!;
+    const input = document.querySelector<HTMLInputElement>('#search_input')!;
+    const list = document.querySelector<HTMLUListElement>('#search_results')!;
+    const message = document.querySelector<HTMLElement>('#search_message')!;
+    const status = document.querySelector<HTMLElement>('#search_status')!;
+
+    // Lowercase and strip accents while keeping the string length unchanged,
+    // so match positions in the folded text map straight onto the original.
+    const fold = (text: string) =>
+        text
+            .split('')
+            .map((ch) => {
+                const base = ch.normalize('NFD')[0] ?? ch;
+                return base.toLowerCase()[0] ?? base;
+            })
+            .join('');
+
+    const isWordChar = (ch: string | undefined) => !!ch && /[\p{L}\p{N}]/u.test(ch);
+    const wordsOf = (text: string) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+    let index: Entry[] | null = null;
+    let loading: Promise<Entry[] | null> | null = null;
+
+    function loadIndex() {
+        if (index) return Promise.resolve(index);
+        loading ??= fetch('/search.json')
+            .then((response) => {
+                if (!response.ok) throw new Error(String(response.status));
+                return response.json() as Promise<Doc[]>;
+            })
+            .then((docs) => {
+                index = docs.map((doc) => {
+                    const f = { title: fold(doc.title), intro: fold(doc.intro), tag: fold(doc.tag), body: fold(doc.body) };
+                    return { doc, f, words: [...new Set(wordsOf(`${f.title} ${f.tag} ${f.intro}`))] };
+                });
+                return index;
+            })
+            .catch(() => {
+                loading = null;
+                return null;
+            });
+        return loading;
+    }
+
+    // Score of a token in a field: matching at the start of a word ranks above matching mid-word.
+    function fieldScore(text: string, token: string, wordStart: number, inside: number) {
+        let from = 0;
+        let found = false;
+        for (let i = text.indexOf(token, from); i !== -1; i = text.indexOf(token, from)) {
+            if (!isWordChar(text[i - 1])) return wordStart;
+            found = true;
+            from = i + 1;
+        }
+        return found ? inside : 0;
+    }
+
+    function search(query: string, entries: Entry[]): { hits: Hit[]; tokens: string[]; fuzzy: boolean } {
+        const tokens = [...new Set(wordsOf(fold(query)))].slice(0, 6);
+        if (!tokens.length) return { hits: [], tokens, fuzzy: false };
+
+        const hits: Hit[] = [];
+        for (const entry of entries) {
+            let total = 0;
+            for (const token of tokens) {
+                const best = Math.max(
+                    fieldScore(entry.f.title, token, 10, 6),
+                    fieldScore(entry.f.tag, token, 5, 3),
+                    fieldScore(entry.f.intro, token, 3, 2),
+                    fieldScore(entry.f.body, token, 1, 1),
+                );
+                if (!best) { total = 0; break; }
+                total += best;
+            }
+            if (total) hits.push({ entry, score: total });
+        }
+        if (hits.length) return { hits: rank(hits), tokens, fuzzy: false };
+
+        // Nothing matched: tolerate a typo or two in longer words ("pelatian" -> "pelatihan").
+        for (const entry of entries) {
+            if (tokens.every((token) => token.length >= 4 && entry.words.some((word) => near(word, token)))) {
+                hits.push({ entry, score: 1 });
+            }
+        }
+        return { hits: rank(hits), tokens, fuzzy: true };
+    }
+
+    const rank = (hits: Hit[]) =>
+        hits.sort((a, b) => b.score - a.score || b.entry.doc.date.localeCompare(a.entry.doc.date)).slice(0, MAX_RESULTS);
+
+    function near(word: string, token: string) {
+        const allowed = token.length >= 7 ? 2 : 1;
+        // Compare against the whole word and against a same-length prefix, so partial words still work.
+        return distance(word, token) <= allowed || distance(word.slice(0, token.length), token) <= allowed;
+    }
+
+    function distance(a: string, b: string) {
+        if (Math.abs(a.length - b.length) > 2) return 3;
+        let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+        for (let i = 1; i <= a.length; i++) {
+            const row = [i];
+            for (let j = 1; j <= b.length; j++) {
+                row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+            }
+            prev = row;
+        }
+        return prev[b.length];
+    }
+
+    // Write `text` into `el`, wrapping every part that matches a token in <mark>.
+    function highlight(el: HTMLElement, text: string, tokens: string[]) {
+        const folded = fold(text);
+        const ranges: [number, number][] = [];
+        for (const token of tokens) {
+            for (let i = folded.indexOf(token); i !== -1; i = folded.indexOf(token, i + token.length)) {
+                ranges.push([i, i + token.length]);
+            }
+        }
+        ranges.sort((a, b) => a[0] - b[0]);
+        const merged: [number, number][] = [];
+        for (const range of ranges) {
+            const last = merged[merged.length - 1];
+            if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1]);
+            else merged.push([...range]);
+        }
+        let cursor = 0;
+        for (const [start, end] of merged) {
+            if (start > cursor) el.append(text.slice(cursor, start));
+            const mark = document.createElement('mark');
+            mark.className = 'rounded-[2px] bg-pacamara-accent/40 text-inherit dark:bg-pacamara-accent/30';
+            mark.textContent = text.slice(start, end);
+            el.append(mark);
+            cursor = end;
+        }
+        if (cursor < text.length) el.append(text.slice(cursor));
+    }
+
+    // The line shown under the title: the intro if it matches, otherwise the matching part of the text.
+    function snippet(entry: Entry, tokens: string[]) {
+        const inIntro = tokens.some((token) => entry.f.intro.includes(token));
+        if (inIntro || !entry.f.body) return entry.doc.intro;
+        const positions = tokens.map((token) => entry.f.body.indexOf(token)).filter((i) => i >= 0);
+        if (!positions.length) return entry.doc.intro;
+        const at = Math.min(...positions);
+        const start = Math.max(0, at - 40);
+        const piece = entry.doc.body.slice(start, start + 120).trim();
+        return (start > 0 ? '…' : '') + piece + '…';
+    }
+
+    const formatDate = (iso: string) => (iso ? iso.split('-').reverse().join('-') : '');
+
+    let options: HTMLLIElement[] = [];
+    let active = -1;
+
+    function setActive(next: number) {
+        active = options.length ? (next + options.length) % options.length : -1;
+        options.forEach((option, i) => option.setAttribute('aria-selected', String(i === active)));
+        const current = options[active];
+        if (current) {
+            input.setAttribute('aria-activedescendant', current.id);
+            current.scrollIntoView({ block: 'nearest' });
+        } else {
+            input.removeAttribute('aria-activedescendant');
+        }
+    }
+
+    function clearResults() {
+        list.replaceChildren();
+        list.classList.add('hidden');
+        message.classList.add('hidden');
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+        options = [];
+        active = -1;
+    }
+
+    function showMessage(text: string) {
+        clearResults();
+        message.textContent = text;
+        message.classList.remove('hidden');
+        status.textContent = text;
+    }
+
+    async function update() {
+        const query = input.value.trim();
+        if (!query) {
+            clearResults();
+            status.textContent = '';
+            return;
+        }
+        const entries = await loadIndex();
+        // The query may have changed while the index was loading.
+        if (input.value.trim() !== query) return;
+        if (!entries) {
+            showMessage('Pencarian tidak dapat dimuat. Coba lagi nanti.');
+            return;
+        }
+
+        const { hits, tokens, fuzzy } = search(query, entries);
+        if (!hits.length) {
+            showMessage(`Tidak ada hasil untuk “${query}”.`);
+            return;
+        }
+
+        clearResults();
+        options = hits.map(({ entry }, i) => {
+            const option = document.createElement('li');
+            option.id = `search_option_${i}`;
+            option.setAttribute('role', 'option');
+            option.setAttribute('aria-selected', 'false');
+            option.dataset.url = entry.doc.url;
+            option.className =
+                'cursor-pointer rounded-xl px-3 py-2 text-pacamara-primary hover:bg-pacamara-secondary/15 aria-selected:bg-pacamara-secondary/25 dark:text-white dark:hover:bg-white/10 dark:aria-selected:bg-white/15';
+
+            const title = document.createElement('span');
+            title.className = 'block font-pacamara-space text-[16px] font-bold leading-snug';
+            highlight(title, entry.doc.title, fuzzy ? [] : tokens);
+
+            const text = document.createElement('span');
+            text.className = 'mt-0.5 block text-[14px] leading-snug text-pacamara-primary/80 line-clamp-2 dark:text-white/70';
+            highlight(text, snippet(entry, tokens), fuzzy ? [] : tokens);
+
+            const meta = document.createElement('span');
+            meta.className = 'mt-1 block text-[13px] text-pacamara-secondary-ink dark:text-pacamara-secondary';
+            meta.textContent = [entry.doc.tag, formatDate(entry.doc.date)].filter(Boolean).join(' · ');
+
+            option.append(title, text, meta);
+            list.append(option);
+            return option;
+        });
+        list.classList.remove('hidden');
+        input.setAttribute('aria-expanded', 'true');
+        setActive(0);
+        status.textContent = `${hits.length} saran. Gunakan panah atas dan bawah, lalu Enter.`;
+    }
+
+    function go(option: HTMLElement | undefined, newTab = false) {
+        const url = option?.dataset.url;
+        if (!url) return;
+        if (newTab) window.open(url, '_blank', 'noopener');
+        else window.location.assign(url);
+    }
+
+    function open() {
+        // On phones, don't stack the search over the open navigation menu.
+        const menu = document.querySelector<HTMLButtonElement>('#menu_toggle');
+        if (menu?.getAttribute('aria-expanded') === 'true') menu.click();
+        panel.classList.remove('hidden');
+        toggle.setAttribute('aria-expanded', 'true');
+        input.focus();
+        input.select();
+        loadIndex();
+        if (input.value.trim()) update();
+    }
+
+    function close(returnFocus = true) {
+        panel.classList.add('hidden');
+        toggle.setAttribute('aria-expanded', 'false');
+        if (returnFocus) toggle.focus();
+    }
+
+    const isOpen = () => !panel.classList.contains('hidden');
+
+    toggle.addEventListener('click', () => (isOpen() ? close(false) : open()));
+    // Warm the index as soon as someone shows interest.
+    toggle.addEventListener('pointerenter', () => loadIndex(), { once: true });
+
+    input.addEventListener('input', update);
+    input.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            if (!options.length) return;
+            event.preventDefault();
+            setActive(active + (event.key === 'ArrowDown' ? 1 : -1));
+        } else if (event.key === 'Enter') {
+            if (!options.length) return;
+            event.preventDefault();
+            go(options[active], event.ctrlKey || event.metaKey);
+        }
+    });
+
+    list.addEventListener('click', (event) => {
+        const option = (event.target as HTMLElement).closest<HTMLElement>('[role="option"]');
+        go(option ?? undefined, event.ctrlKey || event.metaKey);
+    });
+    // Keep focus in the input while the pointer is used on suggestions.
+    list.addEventListener('mousedown', (event) => event.preventDefault());
+
+    document.addEventListener('keydown', (event) => {
+        const target = event.target as HTMLElement;
+        const typing = target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+        if ((event.key === 'k' || event.key === 'K') && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault();
+            isOpen() ? input.focus() : open();
+        } else if (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+            event.preventDefault();
+            open();
+        } else if (event.key === 'Escape' && isOpen()) {
+            close();
+        }
+    });
+
+    // Click or tap outside closes the panel.
+    document.addEventListener('click', (event) => {
+        if (isOpen() && !panel.contains(event.target as Node) && !toggle.contains(event.target as Node)) close(false);
+    });
+    // Tabbing away from the panel closes it too.
+    panel.addEventListener('focusout', (event) => {
+        const next = event.relatedTarget as Node | null;
+        if (next && !panel.contains(next) && !toggle.contains(next)) close(false);
+    });
+</script>
