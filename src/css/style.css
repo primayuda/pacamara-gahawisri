@@ -1,3 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 :root {
     --gradient-space: 20px;
     --gradient-height: 2px;

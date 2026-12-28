@@ -1,12 +1,22 @@
 ---
-import { Icon } from 'astro-icon'
+import dribbble from '../icons/dribbble.astro'
+import facebook from '../icons/facebook.astro'
+import github from '../icons/github.astro'
+import instagram from '../icons/instagram.astro'
+import mastodon from '../icons/mastodon.astro'
+import pinterest from '../icons/pinterest.astro'
+import skype from '../icons/skype.astro'
+import twitter from '../icons/twitter.astro'
+
+const icons = { dribbble, facebook, github, instagram, mastodon, pinterest, skype, twitter };
 
 const { socialUrl=false, socialType } = Astro.props;
+const Icon = icons[socialType];
 ---
-{socialUrl &&
+{socialUrl && Icon &&
 <li>
     <a href={socialUrl} target="_blank" rel="noopener noreferrer" aria-label={socialType + "link"}>
-        <Icon name={socialType} class="w-auto h-[15px] transition-all duration-300 fill-pacamara-primary/60 hover:fill-pacamara-secondary dark:fill-pacamara-accent dark:hover:fill-pacamara-secondary" />
+        <Icon />
     </a>
 </li>
 }
