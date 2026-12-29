@@ -1,4 +1,8 @@
 {
+  "redirects": [
+    { "source": "/blog/member", "destination": "/keanggotaan", "permanent": true },
+    { "source": "/blog/benefit", "destination": "/keanggotaan", "permanent": true }
+  ],
   "headers": [
     {
       "source": "/(.*)",

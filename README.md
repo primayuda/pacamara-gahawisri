@@ -39,7 +39,7 @@ Anggota mendapatkan:
 - Kesempatan mengikuti pameran bersama dan kegiatan yang diselenggarakan Gahawisri.
 - Kaos seragam dan bendera keanggotaan.
 
-Persyaratan dan hak serta kewajiban anggota ada di artikel [Hak dan Kewajiban Anggota](https://www.gahawisrikomodo.com/blog/member).
+Keuntungan, persyaratan, hak, dan kewajiban anggota, serta formulir pendaftaran, ada di halaman [Keanggotaan](https://www.gahawisrikomodo.com/keanggotaan).
 
 ### Kegiatan Terbaru
 

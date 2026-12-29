@@ -1,0 +1,20 @@
+---
+// Large call-to-action button for the membership registration form.
+// `not-prose` keeps the article typography from restyling the link.
+const { href, label = 'Daftar Jadi Anggota' } = Astro.props;
+---
+<p class="not-prose my-8">
+    <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-3 rounded-full bg-pacamara-accent-ink px-8 py-4 font-pacamara-space text-lg font-bold text-white no-underline shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:bg-pacamara-secondary-ink hover:text-white focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-pacamara-secondary-ink dark:bg-pacamara-accent dark:text-pacamara-dark dark:hover:bg-pacamara-secondary dark:hover:text-pacamara-dark dark:focus-visible:outline-pacamara-secondary"
+    >
+        {label}
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M5 12h14"></path>
+            <path d="m13 6 6 6-6 6"></path>
+        </svg>
+        <span class="sr-only">(formulir terbuka di tab baru)</span>
+    </a>
+</p>
